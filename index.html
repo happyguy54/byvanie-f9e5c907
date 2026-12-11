@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Byvanie · live flat &amp; house finder</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f6fd1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="brand-name">Byvanie</span>
+    <span class="brand-sub">Ružinov · Petržalka · villages to Miloslavov</span>
+  </div>
+  <div id="liveStatus" class="live" aria-live="polite"></div>
+  <div class="top-actions">
+    <button id="btnFilters" class="ghost" type="button" aria-expanded="false">Filters</button>
+    <button id="btnAlerts" class="ghost" type="button">Enable alerts</button>
+    <button id="btnRefresh" class="primary" type="button">Crawl now</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-view="listings" class="active" type="button">Listings <span id="cntListings" class="count"></span></button>
+  <button role="tab" data-view="picks" type="button">Top picks <span id="cntPicks" class="count"></span></button>
+  <button role="tab" data-view="map" type="button">Map</button>
+  <button role="tab" data-view="analysis" type="button">Analysis</button>
+  <button role="tab" data-view="activity" type="button">Activity <span id="cntActivity" class="count"></span></button>
+  <button role="tab" data-view="log" type="button">Crawl log</button>
+</nav>
+
+<section class="filters" aria-label="Filters">
+  <div class="seg" id="fKind" role="group" aria-label="Type">
+    <button type="button" data-v="flat">Flats</button>
+    <button type="button" data-v="house">Houses</button>
+    <button type="button" data-v="all">Both</button>
+  </div>
+  <label class="fld">Max €
+    <input id="fMaxPrice" type="number" step="5000" min="50000" max="2000000">
+  </label>
+  <div class="chips-mini" id="fPricePresets">
+    <button type="button" data-v="250000">250k</button>
+    <button type="button" data-v="280000">280k</button>
+    <button type="button" data-v="300000">300k</button>
+  </div>
+  <label class="fld">Min m²
+    <input id="fMinArea" type="number" step="1" min="0" max="500">
+  </label>
+  <span class="fld">Rooms</span>
+  <div class="seg" id="fRooms" role="group" aria-label="Rooms (pick any combination; none = any)">
+    <button type="button" data-v="2">2</button>
+    <button type="button" data-v="3">3</button>
+    <button type="button" data-v="4">4</button>
+    <button type="button" data-v="5">5+</button>
+  </div>
+  <label class="fld">Condition
+    <select id="fCond">
+      <option value="any">any</option>
+      <option value="reno">renovated or new</option>
+      <option value="dream">dream: full reno + new electrics + new floors</option>
+    </select>
+  </label>
+  <div class="fld-group" role="group" aria-label="Floor">
+    <label class="chk"><input id="fNoGround" type="checkbox"> no ground floor</label>
+    <label class="chk"><input id="fNoFirst" type="checkbox"> no 1st floor</label>
+    <label class="chk"><input id="fNoTop" type="checkbox"> no top floor</label>
+  </div>
+  <div class="dd" id="ddAreas">
+    <button type="button" class="dd-btn" id="btnAreas">Areas</button>
+    <div class="dd-panel" id="panelAreas" hidden></div>
+  </div>
+  <div class="dd" id="ddMore">
+    <button type="button" class="dd-btn" id="btnMore">More</button>
+    <div class="dd-panel" id="panelMore" hidden>
+      <div class="panel-title">Sources</div>
+      <div id="fSources"></div>
+      <div class="panel-title">Show</div>
+      <label class="chk"><input id="fPresale" type="checkbox"> pre-sale / unfinished new builds</label>
+      <label class="chk"><input id="fUnknownFloor" type="checkbox"> listings with unknown floor</label>
+      <label class="chk"><input id="fPrivate" type="checkbox"> only private sellers</label>
+      <label class="chk"><input id="fFav" type="checkbox"> only favourites ★</label>
+      <label class="chk"><input id="fHidden" type="checkbox"> hidden listings</label>
+      <label class="chk"><input id="fGone" type="checkbox"> removed listings (last 60 days)</label>
+      <label class="chk"><input id="fReserved" type="checkbox"> reserved listings</label>
+      <label class="chk"><input id="fStale" type="checkbox"> stale ads (not updated for 6+ months)</label>
+    </div>
+  </div>
+  <input id="fText" class="search" type="search" placeholder="Search street, text…" aria-label="Search">
+  <label class="fld">Sort
+    <select id="fSort">
+      <option value="score">best score</option>
+      <option value="new">newest</option>
+      <option value="price">price ↑</option>
+      <option value="ppm2">€/m² ↑</option>
+      <option value="area">area ↓</option>
+      <option value="drop">price cuts</option>
+      <option value="deal">best deal (all-in €/m²)</option>
+    </select>
+  </label>
+  <button id="btnReset" type="button" class="ghost small">Reset</button>
+</section>
+
+<main>
+  <section id="view-listings" class="view">
+    <div id="listSummary" class="list-summary"></div>
+    <div id="list" class="list"></div>
+    <div class="more-wrap"><button id="btnMoreItems" type="button" class="ghost" hidden>Show more</button></div>
+  </section>
+  <section id="view-picks" class="view" hidden></section>
+  <section id="view-map" class="view" hidden>
+    <div class="map-legend" id="mapLegend"></div>
+    <div id="map"></div>
+  </section>
+  <section id="view-analysis" class="view" hidden></section>
+  <section id="view-activity" class="view" hidden></section>
+  <section id="view-log" class="view" hidden></section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="mode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
