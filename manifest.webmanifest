@@ -1,0 +1,16 @@
+{
+  "name": "Byvanie \u2013 flat & house finder",
+  "short_name": "Byvanie",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f0f10",
+  "theme_color": "#1f6fd1",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
